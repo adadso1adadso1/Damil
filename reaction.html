@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Тренажер Реакции</title>
+<title>Аркада на Реакцию</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
   
@@ -22,6 +22,7 @@
     padding: 20px;
     user-select: none;
     -webkit-user-select: none;
+    overflow: hidden;
   }
 
   #intro-screen {
@@ -67,31 +68,43 @@
   #game-container { opacity: 0; transition: opacity 1s ease; display: none; flex-direction: column; align-items: center; width: 100%; max-width: 500px; }
   #game-container.show { opacity: 1; display: flex; }
 
-  .header { text-align: center; margin-bottom: 20px; width: 100%; display: flex; justify-content: space-between; align-items: center; }
-  .header h1 { font-size: 22px; text-transform: uppercase; letter-spacing: 2px; background: linear-gradient(90deg, #00f2fe, #4facfe); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .header { text-align: center; margin-bottom: 10px; width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  .header h1 { font-size: 20px; text-transform: uppercase; letter-spacing: 2px; background: linear-gradient(90deg, #00f2fe, #4facfe); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   .user-info { font-size: 12px; color: #888; text-align: right; }
   .user-info strong { color: #4facfe; font-size: 14px; display: block; }
 
-  .stats { display: flex; gap: 10px; margin-bottom: 20px; width: 100%; }
+  .controls { display: flex; gap: 10px; margin-bottom: 15px; width: 100%; justify-content: center; }
+  .btn-diff { padding: 8px 15px; background: #15151f; color: #fff; border: 1px solid #333; border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.2s; }
+  .btn-diff.active { background: #4facfe; color: #000; border-color: #4facfe; font-weight: bold; }
+  .btn-diff:hover:not(.active) { border-color: #4facfe; }
+
+  .stats { display: flex; gap: 10px; margin-bottom: 15px; width: 100%; }
   .stat-box { background: rgba(21, 21, 31, 0.8); padding: 10px; border-radius: 8px; border: 1px solid rgba(79, 172, 254, 0.3); text-align: center; flex: 1; }
   .stat-box span { display: block; font-size: 11px; color: #888; margin-bottom: 5px; text-transform: uppercase; }
   .stat-box strong { color: #4facfe; font-size: 18px; }
 
   .game-area {
-    width: 100%; height: 250px; background: rgba(26, 26, 36, 0.85); border-radius: 16px;
-    display: flex; align-items: center; justify-content: center; cursor: pointer;
-    transition: background 0.1s, box-shadow 0.1s; border: 2px solid rgba(79, 172, 254, 0.4);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; overflow: hidden; backdrop-filter: blur(3px);
+    width: 100%; height: 350px; background: rgba(15, 15, 25, 0.9); border-radius: 16px;
+    position: relative; overflow: hidden; border: 2px solid rgba(79, 172, 254, 0.4);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;
   }
-  .game-area.waiting { background: rgba(153, 27, 27, 0.85); border-color: #ef4444; box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
-  .game-area.ready { background: rgba(20, 83, 45, 0.9); border-color: #22c55e; box-shadow: 0 0 40px rgba(34, 197, 94, 0.8); }
-  .game-area.too-soon { background: rgba(217, 119, 6, 0.85); border-color: #f59e0b; box-shadow: 0 0 20px rgba(245, 158, 11, 0.5); }
-  .game-text { font-size: 22px; font-weight: bold; text-align: center; pointer-events: none; text-shadow: 0 2px 5px rgba(0,0,0,0.5); padding: 20px; }
 
-  .result-text { margin-top: 15px; font-size: 16px; text-align: center; color: #4facfe; height: 20px; text-shadow: 0 0 10px rgba(79, 172, 254, 0.5); }
-  
-  .btn-restart { margin-top: 15px; padding: 10px 20px; background: rgba(38, 38, 58, 0.8); color: #fff; border: 1px solid #4facfe; border-radius: 8px; font-size: 14px; cursor: pointer; transition: 0.2s; text-transform: uppercase; display: none; }
-  .btn-restart:hover { background: #4facfe; color: #000; box-shadow: 0 0 15px #4facfe; }
+  .start-btn {
+    padding: 15px 30px; background: #4facfe; color: #000; font-weight: bold; font-size: 18px;
+    border: none; border-radius: 10px; cursor: pointer; box-shadow: 0 0 20px rgba(79, 172, 254, 0.5);
+    transition: 0.2s;
+  }
+  .start-btn:hover { background: #00f2fe; transform: scale(1.05); }
+
+  .target {
+    position: absolute; width: 50px; height: 50px;
+    background: radial-gradient(circle, #00f2fe 0%, #4facfe 100%);
+    border-radius: 50%; cursor: pointer;
+    box-shadow: 0 0 15px #00f2fe;
+    animation: popIn 0.2s ease-out;
+  }
+  .target:active { transform: scale(0.9); }
+  @keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }
 
   .leaderboard {
     width: 100%; background: rgba(21, 21, 31, 0.8); border-radius: 12px; margin-top: 20px;
@@ -102,8 +115,6 @@
   .lb-row:last-child { border-bottom: none; }
   .lb-row span:first-child { color: #fff; }
   .lb-row span:last-child { color: #4facfe; font-weight: bold; }
-  .lb-row.top1 span:first-child { color: #fbbf24; }
-  .lb-row.top1 span:last-child { color: #fbbf24; }
 </style>
 </head>
 <body>
@@ -124,29 +135,25 @@
 
   <div id="game-container">
     <div class="header">
-      <h1>⚡ Тренажер</h1>
-      <div class="user-info">
-        Игрок:<br><strong id="currentNick">---</strong>
-      </div>
+      <h1>🎯 Аркада</h1>
+      <div class="user-info">Игрок:<br><strong id="currentNick">---</strong></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-diff active" id="btnEasy" onclick="setDiff(2500, 'easy')">Легко</button>
+      <button class="btn-diff" id="btnNormal" onclick="setDiff(1500, 'normal')">Средне</button>
+      <button class="btn-diff" id="btnHard" onclick="setDiff(800, 'hard')">Сложно</button>
     </div>
 
     <div class="stats">
-      <div class="stat-box">
-        <span>Последняя</span>
-        <strong id="lastTime">-- мс</strong>
-      </div>
-      <div class="stat-box">
-        <span>Ваш рекорд</span>
-        <strong id="bestTime">-- мс</strong>
-      </div>
+      <div class="stat-box"><span>Время</span><strong id="timerEl">30 с</strong></div>
+      <div class="stat-box"><span>Очки</span><strong id="scoreEl">0</strong></div>
+      <div class="stat-box"><span>Рекорд</span><strong id="bestScoreEl">0</strong></div>
     </div>
 
-    <div class="game-area" id="gameArea" onclick="handleClick()">
-      <div class="game-text" id="gameText">Нажми, чтобы начать</div>
+    <div class="game-area" id="gameArea">
+      <button class="start-btn" id="startBtn" onclick="startGame()">НАЧАТЬ ИГРУ</button>
     </div>
-
-    <div class="result-text" id="resultText"></div>
-    <button class="btn-restart" id="restartBtn" onclick="resetGame()">Играть заново</button>
 
     <div class="leaderboard">
       <h3>🏆 Топ игроков</h3>
@@ -156,19 +163,22 @@
 
 <script>
   let playerNick = localStorage.getItem('playerNick') || null;
-  let bestTime = localStorage.getItem('bestReaction') || null;
   let leaderboard = JSON.parse(localStorage.getItem('leaderboard')) || [];
+  let bestScore = parseInt(localStorage.getItem('bestScore')) || 0;
 
-  let state = 'start'; 
-  let timeoutId;
-  let startTime;
+  let gameActive = false;
+  let score = 0;
+  let timeLeft = 30;
+  let timerInterval;
+  let targetTimeout;
+  let currentTargetTime = 2500;
+  let currentDiffName = 'easy';
 
   const gameArea = document.getElementById('gameArea');
-  const gameText = document.getElementById('gameText');
-  const resultText = document.getElementById('resultText');
-  const restartBtn = document.getElementById('restartBtn');
-  const lastTimeEl = document.getElementById('lastTime');
-  const bestTimeEl = document.getElementById('bestTime');
+  const startBtn = document.getElementById('startBtn');
+  const timerEl = document.getElementById('timerEl');
+  const scoreEl = document.getElementById('scoreEl');
+  const bestScoreEl = document.getElementById('bestScoreEl');
   const currentNickEl = document.getElementById('currentNick');
   const nickModal = document.getElementById('nick-modal');
   const nickInput = document.getElementById('nickInput');
@@ -176,10 +186,8 @@
   window.onload = () => {
     setTimeout(() => {
       document.getElementById('intro-screen').style.opacity = '0';
-      
       setTimeout(() => {
         document.getElementById('intro-screen').style.display = 'none';
-        
         if (!playerNick) {
           nickModal.style.display = 'flex';
         } else {
@@ -191,10 +199,7 @@
 
   function saveNick() {
     const nick = nickInput.value.trim();
-    if (nick.length < 2) {
-      alert('Ник должен быть не менее 2 символов');
-      return;
-    }
+    if (nick.length < 2) return alert('Ник должен быть не менее 2 символов');
     playerNick = nick;
     localStorage.setItem('playerNick', playerNick);
     nickModal.style.display = 'none';
@@ -204,100 +209,119 @@
   function startApp() {
     document.getElementById('game-container').classList.add('show');
     currentNickEl.textContent = playerNick;
-    if (bestTime) bestTimeEl.textContent = bestTime + ' мс';
+    bestScoreEl.textContent = bestScore;
+    renderLeaderboard();
+  }
+
+  function setDiff(time, name) {
+    if (gameActive) return;
+    currentTargetTime = time;
+    currentDiffName = name;
+    document.querySelectorAll('.btn-diff').forEach(btn => btn.classList.remove('active'));
+    document.getElementById('btn' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
+  }
+
+  function startGame() {
+    if (gameActive) return;
+    gameActive = true;
+    score = 0;
+    timeLeft = 30;
+    scoreEl.textContent = score;
+    timerEl.textContent = timeLeft + ' с';
+    startBtn.style.display = 'none';
+    
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      timerEl.textContent = timeLeft + ' с';
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+
+    spawnTarget();
+  }
+
+  function spawnTarget() {
+    if (!gameActive) return;
+    
+    const target = document.createElement('div');
+    target.className = 'target';
+    
+    const maxX = gameArea.clientWidth - 50;
+    const maxY = gameArea.clientHeight - 50;
+    const x = Math.random() * maxX;
+    const y = Math.random() * maxY;
+    
+    target.style.left = x + 'px';
+    target.style.top = y + 'px';
+    
+    target.onmousedown = () => {
+      if (!gameActive) return;
+      score++;
+      scoreEl.textContent = score;
+      target.remove();
+      clearTimeout(targetTimeout);
+      spawnTarget();
+    };
+
+    gameArea.appendChild(target);
+
+    targetTimeout = setTimeout(() => {
+      if (gameActive) {
+        target.remove();
+        spawnTarget();
+      }
+    }, currentTargetTime);
+  }
+
+  function endGame() {
+    gameActive = false;
+    clearInterval(timerInterval);
+    clearTimeout(targetTimeout);
+    gameArea.innerHTML = '';
+
+    const resultDiv = document.createElement('div');
+    resultDiv.innerHTML = `
+      <div style="text-align:center;">
+        <h2 style="color:#4facfe; margin-bottom:10px;">Игра окончена!</h2>
+        <p style="font-size:24px; margin-bottom:20px;">Ваш результат: <strong>${score}</strong></p>
+        <button class="start-btn" onclick="startGame()">Играть снова</button>
+      </div>
+    `;
+    resultDiv.style.width = '100%';
+    resultDiv.style.height = '100%';
+    resultDiv.style.display = 'flex';
+    resultDiv.style.alignItems = 'center';
+    resultDiv.style.justifyContent = 'center';
+    gameArea.appendChild(resultDiv);
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestScoreEl.textContent = bestScore;
+      localStorage.setItem('bestScore', bestScore);
+    }
+
+    leaderboard.push({ nick: playerNick, score: score });
+    
+    leaderboard.sort((a, b) => b.score - a.score);
+    leaderboard = leaderboard.slice(0, 5);
+    
+    localStorage.setItem('leaderboard', JSON.stringify(leaderboard));
     renderLeaderboard();
   }
 
   function renderLeaderboard() {
     const list = document.getElementById('leaderboardList');
-    leaderboard.sort((a, b) => a.time - b.time);
-    const top5 = leaderboard.slice(0, 5);
-
-    if (top5.length === 0) {
+    if (leaderboard.length === 0) {
       list.innerHTML = '<div style="text-align:center; color:#666; font-size:12px;">Пока нет рекордов</div>';
       return;
     }
-
-    list.innerHTML = top5.map((entry, index) => `
-      <div class="lb-row ${index === 0 ? 'top1' : ''}">
+    list.innerHTML = leaderboard.map((entry, index) => `
+      <div class="lb-row">
         <span>${index + 1}. ${entry.nick}</span>
-        <span>${entry.time} мс</span>
+        <span>${entry.score} очк.</span>
       </div>
     `).join('');
-  }
-
-  function handleClick() {
-    if (state === 'start' || state === 'result') {
-      startWaiting();
-    } else if (state === 'waiting') {
-      tooSoon();
-    } else if (state === 'ready') {
-      measureReaction();
-    }
-  }
-
-  function startWaiting() {
-    state = 'waiting';
-    restartBtn.style.display = 'none';
-    resultText.textContent = '';
-    gameArea.className = 'game-area waiting';
-    gameText.textContent = 'ЖДИ ЗЕЛЕНОГО...';
-    
-    const delay = Math.floor(Math.random() * 2500) + 1500;
-    
-    timeoutId = setTimeout(() => {
-      state = 'ready';
-      gameArea.className = 'game-area ready';
-      gameText.textContent = 'ЖМИ!';
-      startTime = Date.now();
-    }, delay);
-  }
-
-  function tooSoon() {
-    clearTimeout(timeoutId);
-    state = 'result';
-    gameArea.className = 'game-area too-soon';
-    gameText.textContent = 'СЛИШКОМ РАНО!';
-    restartBtn.style.display = 'block';
-  }
-
-  function measureReaction() {
-    const reactionTime = Date.now() - startTime;
-    state = 'result';
-    
-    gameArea.className = 'game-area';
-    gameText.textContent = reactionTime + ' мс';
-    lastTimeEl.textContent = reactionTime + ' мс';
-    resultText.textContent = 'Отличная реакция!';
-
-    leaderboard.push({ nick: playerNick, time: reactionTime });
-    localStorage.setItem('leaderboard', JSON.stringify(leaderboard));
-    renderLeaderboard();
-
-    if (!bestTime || reactionTime < bestTime) {
-      bestTime = reactionTime;
-      bestTimeEl.textContent = bestTime + ' мс';
-      localStorage.setItem('bestReaction', bestTime);
-      resultText.textContent = '🏆 НОВЫЙ ЛИЧНЫЙ РЕКОРД!';
-      
-      setTimeout(() => {
-        if(confirm('Вы побили рекорд! Хотите изменить ник для таблицы?')) {
-            nickModal.style.display = 'flex';
-        }
-      }, 500);
-    }
-
-    restartBtn.style.display = 'block';
-  }
-
-  function resetGame() {
-    state = 'start';
-    gameArea.className = 'game-area';
-    gameText.textContent = 'Нажми, чтобы начать';
-    resultText.textContent = '';
-    restartBtn.style.display = 'none';
   }
 </script>
 
 </body>
-  </html>
+</html>
