@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lada XRAY Симулятор</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; }
+  
+  body { background: #000; color: #fff; width: 100vw; height: 100vh; }
+  
+  #canvas-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+  .ui-panel {
+    position: absolute;
+    background: rgba(20, 20, 30, 0.85);
+    border: 2px solid #4facfe;
+    border-radius: 10px;
+    padding: 15px;
+    backdrop-filter: blur(5px);
+    z-index: 10;
+    box-shadow: 0 0 20px rgba(79, 172, 254, 0.3);
+  }
+
+  #controls {
+    bottom: 20px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px; align-items: center;
+  }
+  
+  .btn {
+    background: #15151f; color: #fff; border: 1px solid #4facfe;
+    padding: 12px 20px; border-radius: 8px; font-size: 16px; cursor: pointer;
+    font-weight: bold; transition: 0.1s; user-select: none;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .btn:active { background: #4facfe; color: #000; transform: scale(0.95); }
+  .btn.engine-on { background: #14532d; border-color: #22c55e; color: #22c55e; }
+  
+  #scrapyard {
+    top: 20px; left: 20px;
+    width: 250px;
+    display: none;
+  }
+  #scrapyard h3 { color: #ef4444; margin-bottom: 10px; font-size: 16px; text-align: center; }
+  .part-btn {
+    display: block; width: 100%; text-align: left;
+    padding: 8px; margin-bottom: 5px; background: #222; border: 1px solid #444;
+    color: #ccc; border-radius: 5px; cursor: pointer;
+  }
+  .part-btn:hover { background: #333; color: #fff; }
+  
+  #backToCar {
+    display: none; top: 20px; right: 20px;
+  }
+
+  #speedometer {
+    top: 20px; right: 20px;
+    text-align: center;
+  }
+  #speed-val { font-size: 32px; color: #00f2fe; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<div id="speedometer" class="ui-panel">
+  <div style="font-size: 12px; color: #888;">СКОРОСТЬ</div>
+  <div id="speed-val">0</div>
+  <div style="font-size: 10px;">КМ/Ч</div>
+</div>
+
+<button id="backToCar" class="btn ui-panel" onclick="toggleScrapyard(false)">Вернуться в машину</button>
+
+<div id="scrapyard" class="ui-panel">
+  <h3>СВАЛКА ДЕТАЛЕЙ</h3>
+  <button class="part-btn" onclick="takePart('turbo')">Турбина (Прирост +50 л.с.)</button>
+  <button class="part-btn" onclick="takePart('spoiler')">Спойлер (Управляемость)</button>
+  <button class="part-btn" onclick="takePart('wheels')">Колеса (Сцепление)</button>
+  <button class="part-btn" onclick="takePart('paint')">Банка краски (Красный)</button>
+</div>
+
+<div id="controls" class="ui-panel">
+  <button class="btn" id="engineBtn" onclick="toggleEngine()">ЗАВЕСТИ<br>🔑</button>
+  <button class="btn" id="gasBtn" onmousedown="setGas(true)" onmouseup="setGas(false)" onmouseleave="setGas(false)">ГАЗ<br>🔼</button>
+  <button class="btn" id="brakeBtn" onmousedown="setBrake(true)" onmouseup="setBrake(false)" onmouseleave="setBrake(false)">ТОРМОЗ<br>🔽</button>
+  <button class="btn" onclick="toggleScrapyard(true)">СВАЛКА<br>🗑️</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87CEEB);
+  scene.fog = new THREE.Fog(0x87CEEB, 50, 150);
+
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+  
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+  scene.add(ambientLight);
+  
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  dirLight.position.set(50, 100, 50);
+  dirLight.castShadow = true;
+  scene.add(dirLight);
+
+  const carGroup = new THREE.Group();
+  
+  const bodyGeo = new THREE.BoxGeometry(4, 1.2, 8);
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.2 });
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.position.y = 1;
+  body.castShadow = true;
+  carGroup.add(body);
+
+  const roofGeo = new THREE.BoxGeometry(3.5, 1, 4);
+  const roof = new THREE.Mesh(roofGeo, bodyMat);
+  roof.position.set(0, 2, -0.5);
+  roof.castShadow = true;
+  carGroup.add(roof);
+
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x222222, transparent: true, opacity: 0.8 });
+  const windshieldGeo = new THREE.BoxGeometry(3.4, 0.9, 0.1);
+  const windshield = new THREE.Mesh(windshieldGeo, glassMat);
+  windshield.position.set(0, 2, 1.55);
+  windshield.rotation.x = -0.3;
+  carGroup.add(windshield);
+
+  const wheelGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.4, 32);
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+  
+  const positions = [
+    [-2, 0.6, 2.5], [2, 0.6, 2.5],
+    [-2, 0.6, -2.5], [2, 0.6, -2.5]
+  ];
+
+  const wheels = [];
+  positions.forEach(pos => {
+    const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(...pos);
+    wheel.castShadow = true;
+    carGroup.add(wheel);
+    wheels.push(wheel);
+  });
+
+  const lightGeo = new THREE.BoxGeometry(0.6, 0.4, 0.1);
+  const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffcc });
+  const headlightL = new THREE.Mesh(lightGeo, lightMat);
+  headlightL.position.set(-1.2, 1.2, 4);
+  carGroup.add(headlightL);
+  const headlightR = new THREE.Mesh(lightGeo, lightMat);
+  headlightR.position.set(1.2, 1.2, 4);
+  carGroup.add(headlightR);
+
+  scene.add(carGroup);
+
+  const roadGeo = new THREE.PlaneGeometry(50, 200);
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
+  const road = new THREE.Mesh(roadGeo, roadMat);
+  road.rotation.x = -Math.PI / 2;
+  road.receiveShadow = true;
+  scene.add(road);
+
+  for(let i = -100; i < 100; i += 10) {
+    const lineGeo = new THREE.PlaneGeometry(0.5, 4);
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const line = new THREE.Mesh(lineGeo, lineMat);
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(0, 0.01, i);
+    scene.add(line);
+  }
+
+  const junkMat = new THREE.MeshStandardMaterial({ color: 0x555555 });
+  for(let i=0; i<10; i++) {
+    const junkGeo = new THREE.BoxGeometry(2, 1.5, 4);
+    const junk = new THREE.Mesh(junkGeo, junkMat);
+    junk.position.set(15 + Math.random()*10, 0.75, -10 + Math.random()*20);
+    junk.rotation.y = Math.random() * Math.PI;
+    junk.castShadow = true;
+    scene.add(junk);
+  }
+
+  let audioCtx;
+  let oscillator;
+  let gainNode;
+  let engineOn = false;
+
+  function toggleEngine() {
+    const btn = document.getElementById('engineBtn');
+    
+    if (!engineOn) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      oscillator = audioCtx.createOscillator();
+      gainNode = audioCtx.createGain();
+      
+      oscillator.type = 'sawtooth';
+      oscillator.frequency.setValueAtTime(40, audioCtx.currentTime);
+      
+      gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      gainNode.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.5);
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      
+      oscillator.start();
+      engineOn = true;
+      btn.classList.add('engine-on');
+      btn.innerHTML = 'ЗАГЛУШИТЬ<br>🔑';
+    } else {
+      gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+      setTimeout(() => {
+        oscillator.stop();
+        oscillator.disconnect();
+      }, 300);
+      engineOn = false;
+      btn.classList.remove('engine-on');
+      btn.innerHTML = 'ЗАВЕСТИ<br>🔑';
+    }
+  }
+
+  function updateEngineSound(speed) {
+    if (engineOn && oscillator) {
+      oscillator.frequency.setTargetAtTime(40 + speed * 2, audioCtx.currentTime, 0.1);
+    }
+  }
+
+  let isGas = false;
+  let isBrake = false;
+  let speed = 0;
+  let maxSpeed = 0.5; 
+
+  function setGas(val) { isGas = val; }
+  function setBrake(val) { isBrake = val; }
+
+  function animate() {
+    requestAnimationFrame(animate);
+
+    if (engineOn) {
+      if (isGas) {
+        speed += 0.005;
+        if (speed > maxSpeed) speed = maxSpeed;
+      } else if (isBrake) {
+        speed -= 0.01;
+        if (speed < -maxSpeed/2) speed = -maxSpeed/2;
+      } else {
+        speed *= 0.98;
+      }
+    } else {
+      speed *= 0.95;
+    }
+
+    updateEngineSound(Math.abs(speed) * 100);
+    document.getElementById('speed-val').textContent = Math.floor(Math.abs(speed) * 200);
+
+    carGroup.position.z -= speed;
+    
+    wheels.forEach(w => {
+      w.rotation.x -= speed * 2;
+    });
+
+    camera.position.set(
+      carGroup.position.x, 
+      carGroup.position.y + 2.2, 
+      carGroup.position.z - 0.5
+    );
+    camera.lookAt(
+      carGroup.position.x, 
+      carGroup.position.y + 1.5, 
+      carGroup.position.z - 10
+    );
+
+    renderer.render(scene, camera);
+  }
+
+  function toggleScrapyard(show) {
+    document.getElementById('scrapyard').style.display = show ? 'block' : 'none';
+    document.getElementById('backToCar').style.display = show ? 'block' : 'none';
+    document.getElementById('controls').style.display = show ? 'none' : 'flex';
+    
+    if (show) {
+      camera.position.set(15, 5, 10);
+      camera.lookAt(15, 0, -10);
+    }
+  }
+
+  function takePart(type) {
+    alert('Вы забрали деталь: ' + type.toUpperCase() + '!');
+    if (type === 'paint') {
+      bodyMat.color.setHex(0xcc0000);
+    }
+    if (type === 'turbo') {
+      maxSpeed = 0.8;
+    }
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  animate();
+</script>
+
+</body>
+                                                                                   </html>
