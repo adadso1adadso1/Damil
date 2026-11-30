@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Дом (Строитель)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; -webkit-user-select: none; }
+  
+  body { 
+    background: #1a1a1a; 
+    color: #fff; 
+    width: 100vw; 
+    height: 100vh; 
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .header {
+    height: 60px;
+    background: rgba(0,0,0,0.8);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    border-bottom: 2px solid #4facfe;
+    z-index: 10;
+  }
+
+  .back-btn {
+    font-size: 24px;
+    cursor: pointer;
+    color: #fff;
+    transition: 0.2s;
+  }
+  .back-btn:hover { color: #4facfe; transform: scale(1.1); }
+
+  .title { font-weight: bold; letter-spacing: 2px; text-transform: uppercase; color: #4facfe; }
+
+  .inventory {
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    background: rgba(30,30,30,0.9);
+    overflow-x: auto;
+    border-bottom: 2px solid #333;
+  }
+
+  .inv-item {
+    min-width: 60px; height: 60px;
+    background: #222;
+    border: 2px solid #444;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.2s;
+    font-size: 10px;
+    color: #aaa;
+  }
+  .inv-item:hover { border-color: #4facfe; color: #fff; }
+  .inv-item.active { border-color: #4facfe; background: #1a3a5a; color: #fff; }
+  .inv-icon { font-size: 24px; margin-bottom: 4px; }
+
+  .build-area {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(to bottom, #87CEEB, #228B22);
+    overflow: auto;
+    position: relative;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(10, 50px);
+    grid-template-rows: repeat(10, 50px);
+    gap: 2px;
+    background: rgba(0,0,0,0.2);
+    padding: 5px;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+
+  .cell {
+    width: 50px; height: 50px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    cursor: pointer;
+    transition: 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+  }
+  .cell:hover { background: rgba(255,255,255,0.3); }
+  
+  .cell.grass { background: #228B22; border-color: #1a6b1a; }
+  .cell.wood { background: #8b5a2b; border-color: #5c3a1e; }
+  .cell.stone { background: #808080; border-color: #555; }
+  .cell.roof { background: #a0522d; border-color: #6d371e; }
+  .cell.door { background: #3e2723; border-color: #1a0f0a; }
+  .cell.sakura { background: #ffb7c5; border-color: #ff69b4; }
+
+  .controls-hint {
+    position: absolute;
+    bottom: 20px;
+    background: rgba(0,0,0,0.7);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: #ccc;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="back-btn" onclick="window.location.href='sakura.html'">←</div>
+    <div class="title">Строитель Дома</div>
+    <div style="width: 24px;"></div>
+  </div>
+
+  <div class="inventory" id="inventory">
+    <div class="inv-item active" onclick="selectBlock('grass', this)">
+      <div class="inv-icon">🟩</div>Земля
+    </div>
+    <div class="inv-item" onclick="selectBlock('wood', this)">
+      <div class="inv-icon">🟫</div>Дерево
+    </div>
+    <div class="inv-item" onclick="selectBlock('stone', this)">
+      <div class="inv-icon">⬜</div>Камень
+    </div>
+    <div class="inv-item" onclick="selectBlock('roof', this)">
+      <div class="inv-icon">🔺</div>Крыша
+    </div>
+    <div class="inv-item" onclick="selectBlock('door', this)">
+      <div class="inv-icon">🚪</div>Дверь
+    </div>
+    <div class="inv-item" onclick="selectBlock('sakura', this)">
+      <div class="inv-icon">🌸</div>Сакура
+    </div>
+    <div class="inv-item" onclick="selectBlock('erase', this)">
+      <div class="inv-icon">🗑️</div>Удалить
+    </div>
+  </div>
+
+  <div class="build-area">
+    <div class="grid" id="grid"></div>
+    <div class="controls-hint">Выбери блок сверху и нажми на сетку</div>
+  </div>
+
+<script>
+  let currentBlock = 'grass';
+  let gridData = JSON.parse(localStorage.getItem('myHouse')) || Array(100).fill('');
+
+  function selectBlock(type, element) {
+    currentBlock = type;
+    document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('active'));
+    element.classList.add('active');
+  }
+
+  function createGrid() {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+
+    gridData.forEach((blockType, index) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      if (blockType) {
+        cell.classList.add(blockType);
+        if (blockType === 'door') cell.textContent = '🚪';
+        if (blockType === 'sakura') cell.textContent = '🌸';
+      }
+
+      cell.onclick = () => placeBlock(index, cell);
+      grid.appendChild(cell);
+    });
+  }
+
+  function placeBlock(index, cell) {
+    if (currentBlock === 'erase') {
+      gridData[index] = '';
+      cell.className = 'cell';
+      cell.textContent = '';
+    } else {
+      gridData[index] = currentBlock;
+      cell.className = 'cell ' + currentBlock;
+      
+      if (currentBlock === 'door') cell.textContent = '🚪';
+      else if (currentBlock === 'sakura') cell.textContent = '🌸';
+      else cell.textContent = '';
+    }
+
+    localStorage.setItem('myHouse', JSON.stringify(gridData));
+  }
+
+  createGrid();
+</script>
+
+</body>
+      </html>
