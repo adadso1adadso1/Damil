@@ -3,205 +3,455 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Дом (Строитель)</title>
+<title>Мир Сакуры и Дома</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; -webkit-user-select: none; }
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; -webkit-user-select: none; overflow: hidden; }
   
   body { 
-    background: #1a1a1a; 
-    color: #fff; 
+    background-color: #87CEEB;
     width: 100vw; 
     height: 100vh; 
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .header {
-    height: 60px;
-    background: rgba(0,0,0,0.8);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 20px;
-    border-bottom: 2px solid #4facfe;
-    z-index: 10;
-  }
-
-  .back-btn {
-    font-size: 24px;
-    cursor: pointer;
-    color: #fff;
-    transition: 0.2s;
-  }
-  .back-btn:hover { color: #4facfe; transform: scale(1.1); }
-
-  .title { font-weight: bold; letter-spacing: 2px; text-transform: uppercase; color: #4facfe; }
-
-  .inventory {
-    display: flex;
-    gap: 10px;
-    padding: 10px;
-    background: rgba(30,30,30,0.9);
-    overflow-x: auto;
-    border-bottom: 2px solid #333;
-  }
-
-  .inv-item {
-    min-width: 60px; height: 60px;
-    background: #222;
-    border: 2px solid #444;
-    border-radius: 8px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: 0.2s;
-    font-size: 10px;
-    color: #aaa;
-  }
-  .inv-item:hover { border-color: #4facfe; color: #fff; }
-  .inv-item.active { border-color: #4facfe; background: #1a3a5a; color: #fff; }
-  .inv-icon { font-size: 24px; margin-bottom: 4px; }
-
-  .build-area {
-    flex-grow: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(to bottom, #87CEEB, #228B22);
-    overflow: auto;
     position: relative;
+    overflow: hidden;
   }
 
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(10, 50px);
-    grid-template-rows: repeat(10, 50px);
-    gap: 2px;
-    background: rgba(0,0,0,0.2);
-    padding: 5px;
-    border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  .world {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
   }
 
-  .cell {
-    width: 50px; height: 50px;
-    background: rgba(255,255,255,0.1);
-    border: 1px solid rgba(255,255,255,0.2);
+  .ground {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 40vh;
+    background-image: url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=2000&auto=format&fit=crop');
+    background-size: cover;
+    background-position: center top;
+    z-index: 1;
+    animation: windBlow 4s infinite ease-in-out alternate;
+    transform-origin: bottom center;
+  }
+
+  .object-container {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    gap: 5vw;
+    margin-bottom: 10vh;
+  }
+
+  .sakura-tree {
+    width: 45vw;
+    max-width: 400px;
+    height: auto;
     cursor: pointer;
-    transition: 0.1s;
+    animation: windBlow 3s infinite ease-in-out alternate;
+    transform-origin: bottom center;
+    filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+  }
+
+  .house {
+    width: 35vw;
+    max-width: 300px;
+    height: auto;
+    cursor: pointer;
+    animation: windBlow 4s infinite ease-in-out alternate-reverse;
+    transform-origin: bottom center;
+    filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+  }
+
+  @keyframes windBlow {
+    0% { transform: skewX(0deg) rotate(0deg); }
+    100% { transform: skewX(3deg) rotate(1deg); }
+  }
+
+  .saw {
+    position: absolute;
+    bottom: 5vh;
+    left: 10vw;
+    font-size: 40px;
+    cursor: pointer;
+    z-index: 3;
+    transition: 0.2s;
+    filter: drop-shadow(0 5px 10px rgba(0,0,0,0.5));
+  }
+  .saw:hover { transform: scale(1.2) rotate(20deg); }
+
+  .petal {
+    position: absolute;
+    width: 12px; height: 12px;
+    background: #ffb7c5;
+    border-radius: 50% 0 50% 50%;
+    pointer-events: none;
+    z-index: 4;
+    box-shadow: 0 0 5px rgba(255, 183, 197, 0.5);
+    animation: fall linear forwards;
+  }
+
+  @keyframes fall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(60vh) rotate(360deg); opacity: 0; }
+  }
+
+  #house-inside {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: #2d1b11;
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+
+  .inside-wall {
+    width: 80%; height: 60%;
+    background: #5c3a1e;
+    border: 4px solid #3e2723;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 30px;
+    font-size: 20px;
+    color: #fff;
+    cursor: pointer;
+    transition: 0.3s;
+    border-radius: 10px;
+    text-align: center;
+    padding: 20px;
   }
-  .cell:hover { background: rgba(255,255,255,0.3); }
-  
-  .cell.grass { background: #228B22; border-color: #1a6b1a; }
-  .cell.wood { background: #8b5a2b; border-color: #5c3a1e; }
-  .cell.stone { background: #808080; border-color: #555; }
-  .cell.roof { background: #a0522d; border-color: #6d371e; }
-  .cell.door { background: #3e2723; border-color: #1a0f0a; }
-  .cell.sakura { background: #ffb7c5; border-color: #ff69b4; }
+  .inside-wall:hover { background: #7a4e2d; }
+  .inside-wall.decorated { background: #ffb7c5; color: #000; }
 
-  .controls-hint {
+  .exit-btn {
     position: absolute;
-    bottom: 20px;
-    background: rgba(0,0,0,0.7);
-    padding: 10px 20px;
-    border-radius: 20px;
-    font-size: 12px;
-    color: #ccc;
-    pointer-events: none;
+    top: 20px; left: 20px;
+    font-size: 30px;
+    color: #fff;
+    cursor: pointer;
   }
 </style>
 </head>
 <body>
 
-  <div class="header">
-    <div class="back-btn" onclick="window.location.href='sakura.html'">←</div>
-    <div class="title">Строитель Дома</div>
-    <div style="width: 24px;"></div>
+  <div class="world">
+    <div class="ground"></div>
+    
+    <div class="object-container">
+      <img src="https://images.unsplash.com/photo-1522383225653-ed111181a951?q=80&w=1000&auto=format&fit=crop" class="sakura-tree" id="sakura" alt="Сакура" onclick="blowWind()">
+      
+      <img src="https://images.unsplash.com/photo-1518780664697-55e3ad937233?q=80&w=1000&auto=format&fit=crop" class="house" id="house" alt="Дом" onclick="enterHouse()">
+    </div>
+
+    <div class="saw" onclick="cutTree()">🪚</div>
   </div>
 
-  <div class="inventory" id="inventory">
-    <div class="inv-item active" onclick="selectBlock('grass', this)">
-      <div class="inv-icon">🟩</div>Земля
-    </div>
-    <div class="inv-item" onclick="selectBlock('wood', this)">
-      <div class="inv-icon">🟫</div>Дерево
-    </div>
-    <div class="inv-item" onclick="selectBlock('stone', this)">
-      <div class="inv-icon">⬜</div>Камень
-    </div>
-    <div class="inv-item" onclick="selectBlock('roof', this)">
-      <div class="inv-icon">🔺</div>Крыша
-    </div>
-    <div class="inv-item" onclick="selectBlock('door', this)">
-      <div class="inv-icon">🚪</div>Дверь
-    </div>
-    <div class="inv-item" onclick="selectBlock('sakura', this)">
-      <div class="inv-icon">🌸</div>Сакура
-    </div>
-    <div class="inv-item" onclick="selectBlock('erase', this)">
-      <div class="inv-icon">🗑️</div>Удалить
-    </div>
-  </div>
-
-  <div class="build-area">
-    <div class="grid" id="grid"></div>
-    <div class="controls-hint">Выбери блок сверху и нажми на сетку</div>
+  <div id="house-inside">
+    <div class="exit-btn" onclick="exitHouse()">←</div>
+    <div class="inside-wall" id="decorWall" onclick="decorateWall()">Пустая стена. Нажми, чтобы украсить ветками сакуры.</div>
   </div>
 
 <script>
-  let currentBlock = 'grass';
-  let gridData = JSON.parse(localStorage.getItem('myHouse')) || Array(100).fill('');
+  function blowWind() {
+    const sakura = document.getElementById('sakura');
+    
+    sakura.style.transform = 'scale(1.05) rotate(-2deg)';
+    setTimeout(() => {
+      sakura.style.transform = 'scale(1) rotate(0deg)';
+    }, 300);
 
-  function selectBlock(type, element) {
-    currentBlock = type;
-    document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('active'));
-    element.classList.add('active');
-  }
+    for (let i = 0; i < 15; i++) {
+      setTimeout(() => {
+        const petal = document.createElement('div');
+        petal.className = 'petal';
+        petal.style.left = (window.innerWidth * 0.2 + Math.random() * 100) + 'px';
+        petal.style.top = (window.innerHeight * 0.3) + 'px';
+        petal.style.animationDuration = (Math.random() * 2 + 2) + 's';
+        petal.style.width = (Math.random() * 10 + 8) + 'px';
+        petal.style.height = petal.style.width;
+        document.body.appendChild(petal);
 
-  function createGrid() {
-    const grid = document.getElementById('grid');
-    grid.innerHTML = '';
-
-    gridData.forEach((blockType, index) => {
-      const cell = document.createElement('div');
-      cell.className = 'cell';
-      if (blockType) {
-        cell.classList.add(blockType);
-        if (blockType === 'door') cell.textContent = '🚪';
-        if (blockType === 'sakura') cell.textContent = '🌸';
-      }
-
-      cell.onclick = () => placeBlock(index, cell);
-      grid.appendChild(cell);
-    });
-  }
-
-  function placeBlock(index, cell) {
-    if (currentBlock === 'erase') {
-      gridData[index] = '';
-      cell.className = 'cell';
-      cell.textContent = '';
-    } else {
-      gridData[index] = currentBlock;
-      cell.className = 'cell ' + currentBlock;
-      
-      if (currentBlock === 'door') cell.textContent = '🚪';
-      else if (currentBlock === 'sakura') cell.textContent = '🌸';
-      else cell.textContent = '';
+        setTimeout(() => petal.remove(), 5000);
+      }, i * 100);
     }
-
-    localStorage.setItem('myHouse', JSON.stringify(gridData));
   }
 
-  createGrid();
-</script>
+  function cutTree() {
+    if(confirm('Вы уверены, что хотите спилить сакуру?')) {
+      const sakura = document.getElementById('sakura');
+      sakura.style.transition = 'transform 1s ease, opacity 1s ease';
+      sakura.style.transform = 'rotate(80deg) translateY(100px)';
+      sakura.style.opacity = '0';
+      
+      setTimeout(() => {
+        alert('Вы спилили сакуру. Теперь можно украсить дом ветками!');
+        sakura.style.display = 'none';
+      }, 1000);
+    }
+  }
 
+  function enterHouse() {
+    const houseInside = document.getElementById('house-inside');
+    houseInside.style.display = 'flex';
+    setTimeout(() => {
+      houseInside.style.opacity = '1';
+    }, 50);
+  }
+
+  function exitHouse() {
+    const houseInside = document.getElementById('house-inside');
+    houseInside.style.opacity = '0';
+    setTimeout(() => {
+      houseInside.style.display = 'none';
+    }, 500);
+  }
+
+  function decorateWall() {
+    const wall = document.getElementById('decorWall');
+    wall.classList.toggle('decorated');
+    
+    if (wall.classList.contains('decorated')) {
+      wall.textContent = '🌸 Стена украшена ветками сакуры! 🌸';
+    } else {
+      wall.textContent = 'Пустая стена. Нажми, чтобы украсить ветками сакуры.';
+    }
+  }
+</script>
 </body>
-      </html>
+</html><!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Мир Сакуры и Дома</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; -webkit-user-select: none; overflow: hidden; }
+  
+  body { 
+    background-color: #87CEEB;
+    width: 100vw; 
+    height: 100vh; 
+    position: relative;
+    overflow: hidden;
+  }
+
+  .world {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .ground {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 40vh;
+    background-image: url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=2000&auto=format&fit=crop');
+    background-size: cover;
+    background-position: center top;
+    z-index: 1;
+    animation: windBlow 4s infinite ease-in-out alternate;
+    transform-origin: bottom center;
+  }
+
+  .object-container {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    gap: 5vw;
+    margin-bottom: 10vh;
+  }
+
+  .sakura-tree {
+    width: 45vw;
+    max-width: 400px;
+    height: auto;
+    cursor: pointer;
+    animation: windBlow 3s infinite ease-in-out alternate;
+    transform-origin: bottom center;
+    filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+  }
+
+  .house {
+    width: 35vw;
+    max-width: 300px;
+    height: auto;
+    cursor: pointer;
+    animation: windBlow 4s infinite ease-in-out alternate-reverse;
+    transform-origin: bottom center;
+    filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+  }
+
+  @keyframes windBlow {
+    0% { transform: skewX(0deg) rotate(0deg); }
+    100% { transform: skewX(3deg) rotate(1deg); }
+  }
+
+  .saw {
+    position: absolute;
+    bottom: 5vh;
+    left: 10vw;
+    font-size: 40px;
+    cursor: pointer;
+    z-index: 3;
+    transition: 0.2s;
+    filter: drop-shadow(0 5px 10px rgba(0,0,0,0.5));
+  }
+  .saw:hover { transform: scale(1.2) rotate(20deg); }
+
+  .petal {
+    position: absolute;
+    width: 12px; height: 12px;
+    background: #ffb7c5;
+    border-radius: 50% 0 50% 50%;
+    pointer-events: none;
+    z-index: 4;
+    box-shadow: 0 0 5px rgba(255, 183, 197, 0.5);
+    animation: fall linear forwards;
+  }
+
+  @keyframes fall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(60vh) rotate(360deg); opacity: 0; }
+  }
+
+  #house-inside {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: #2d1b11;
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+
+  .inside-wall {
+    width: 80%; height: 60%;
+    background: #5c3a1e;
+    border: 4px solid #3e2723;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: #fff;
+    cursor: pointer;
+    transition: 0.3s;
+    border-radius: 10px;
+    text-align: center;
+    padding: 20px;
+  }
+  .inside-wall:hover { background: #7a4e2d; }
+  .inside-wall.decorated { background: #ffb7c5; color: #000; }
+
+  .exit-btn {
+    position: absolute;
+    top: 20px; left: 20px;
+    font-size: 30px;
+    color: #fff;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+  <div class="world">
+    <div class="ground"></div>
+    
+    <div class="object-container">
+      <img src="https://images.unsplash.com/photo-1522383225653-ed111181a951?q=80&w=1000&auto=format&fit=crop" class="sakura-tree" id="sakura" alt="Сакура" onclick="blowWind()">
+      
+      <img src="https://images.unsplash.com/photo-1518780664697-55e3ad937233?q=80&w=1000&auto=format&fit=crop" class="house" id="house" alt="Дом" onclick="enterHouse()">
+    </div>
+
+    <div class="saw" onclick="cutTree()">🪚</div>
+  </div>
+
+  <div id="house-inside">
+    <div class="exit-btn" onclick="exitHouse()">←</div>
+    <div class="inside-wall" id="decorWall" onclick="decorateWall()">Пустая стена. Нажми, чтобы украсить ветками сакуры.</div>
+  </div>
+
+<script>
+  function blowWind() {
+    const sakura = document.getElementById('sakura');
+    
+    sakura.style.transform = 'scale(1.05) rotate(-2deg)';
+    setTimeout(() => {
+      sakura.style.transform = 'scale(1) rotate(0deg)';
+    }, 300);
+
+    for (let i = 0; i < 15; i++) {
+      setTimeout(() => {
+        const petal = document.createElement('div');
+        petal.className = 'petal';
+        petal.style.left = (window.innerWidth * 0.2 + Math.random() * 100) + 'px';
+        petal.style.top = (window.innerHeight * 0.3) + 'px';
+        petal.style.animationDuration = (Math.random() * 2 + 2) + 's';
+        petal.style.width = (Math.random() * 10 + 8) + 'px';
+        petal.style.height = petal.style.width;
+        document.body.appendChild(petal);
+
+        setTimeout(() => petal.remove(), 5000);
+      }, i * 100);
+    }
+  }
+
+  function cutTree() {
+    if(confirm('Вы уверены, что хотите спилить сакуру?')) {
+      const sakura = document.getElementById('sakura');
+      sakura.style.transition = 'transform 1s ease, opacity 1s ease';
+      sakura.style.transform = 'rotate(80deg) translateY(100px)';
+      sakura.style.opacity = '0';
+      
+      setTimeout(() => {
+        alert('Вы спилили сакуру. Теперь можно украсить дом ветками!');
+        sakura.style.display = 'none';
+      }, 1000);
+    }
+  }
+
+  function enterHouse() {
+    const houseInside = document.getElementById('house-inside');
+    houseInside.style.display = 'flex';
+    setTimeout(() => {
+      houseInside.style.opacity = '1';
+    }, 50);
+  }
+
+  function exitHouse() {
+    const houseInside = document.getElementById('house-inside');
+    houseInside.style.opacity = '0';
+    setTimeout(() => {
+      houseInside.style.display = 'none';
+    }, 500);
+  }
+
+  function decorateWall() {
+    const wall = document.getElementById('decorWall');
+    wall.classList.toggle('decorated');
+    
+    if (wall.classList.contains('decorated')) {
+      wall.textContent = '🌸 Стена украшена ветками сакуры! 🌸';
+    } else {
+      wall.textContent = 'Пустая стена. Нажми, чтобы украсить ветками сакуры.';
+    }
+  }
+</script>
+</body>
+</html>
